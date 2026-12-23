@@ -1,4 +1,4 @@
-﻿using Inventory.Core.Entities.DTOs.Genre;
+using Inventory.Core.Entities.DTOs.Genre;
 using Inventory.Core.Entities.DTOs.Login;
 using Inventory.Core.Interfaces.Services;
 using Inventory.Core.Services;

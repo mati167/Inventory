@@ -1,4 +1,4 @@
-﻿using Inventory.Core.Entities.DTOs.Film;
+using Inventory.Core.Entities.DTOs.Film;
 using Inventory.Core.Interfaces.Services;
 using Inventory.Core.Interfaces.Gateway;
 using Inventory.Core.Entities.DTOs.OMDb;

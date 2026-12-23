@@ -1,4 +1,4 @@
-﻿using Inventory.Core.Entities.DTOs.Film;
+using Inventory.Core.Entities.DTOs.Film;
 using Inventory.Core.Entities.DTOs.Person;
 using Inventory.Core.Interfaces.Services;
 using Microsoft.AspNetCore.Authorization;
