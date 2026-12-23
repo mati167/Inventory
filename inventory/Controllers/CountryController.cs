@@ -1,5 +1,6 @@
 using Inventory.Core.Entities.DTOs.Country;
 using Inventory.Core.Interfaces.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Net;
 
@@ -32,6 +33,7 @@ namespace Inventory.Api.Controllers
             return Ok(_countryService.GetCountryById(id));
         }
 
+        [Authorize]
         [ProducesResponseType((int)HttpStatusCode.OK, Type = typeof(CountryDto))]
         [HttpPost("addCountry")]
         public IActionResult addCountry(CreateCountryDto dto)
@@ -39,6 +41,7 @@ namespace Inventory.Api.Controllers
             return Ok(_countryService.addCountry(dto));
         }
 
+        [Authorize]
         [ProducesResponseType((int)HttpStatusCode.OK, Type = typeof(CountryDto))]
         [HttpPut("updateCountry")]
         public IActionResult updateCountry(updateCountryDto dto)

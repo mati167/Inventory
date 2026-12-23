@@ -12,11 +12,13 @@ namespace Inventory.Core.Services
     public class loginService : ILoginService
     {
         private readonly ILoginRepository _loginRepository;
-        private readonly ILogger<genreService> _log;
+        private readonly IJwtService _jwtService;
+        private readonly ILogger<loginService> _log;
 
-        public loginService(ILoginRepository loginRepository, ILogger<genreService> logger)
+        public loginService(ILoginRepository loginRepository, IJwtService jwtService, ILogger<loginService> logger)
         {
             _loginRepository = loginRepository;
+            _jwtService = jwtService;
             _log = logger;
         }
         public async Task<loginResponse> LoginAsync(loginDTO login)
@@ -32,6 +34,15 @@ namespace Inventory.Core.Services
                 }
                 bool esValido = BCrypt.Net.BCrypt.Verify(login.Password, res.PasswordHash);
                 respuesta.response = esValido;
+
+                if (esValido)
+                {
+                    var (token, expiration) = _jwtService.GenerateToken(res);
+                    respuesta.token = token;
+                    respuesta.expiration = expiration;
+                    respuesta.username = res.Username;
+                }
+
                 return respuesta;
             }
             catch (Exception ex)

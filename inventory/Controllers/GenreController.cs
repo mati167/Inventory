@@ -1,5 +1,6 @@
 using Inventory.Core.Entities.DTOs.Genre;
 using Inventory.Core.Interfaces.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Net;
 
@@ -32,6 +33,7 @@ namespace Inventory.Api.Controllers
             return Ok(_genreService.GetGenreById(id));
         }
 
+        [Authorize]
         [ProducesResponseType((int)HttpStatusCode.OK, Type = typeof(GenreDto))]
         [HttpPost("addGenre")]
         public IActionResult addGenre(CreateGenreDto dto)
@@ -39,6 +41,7 @@ namespace Inventory.Api.Controllers
             return Ok(_genreService.addGenre(dto));
         }
 
+        [Authorize]
         [ProducesResponseType((int)HttpStatusCode.OK, Type = typeof(GenreDto))]
         [HttpPut("updateGenre")]
         public IActionResult updateGenre(updateGenreDto dto)

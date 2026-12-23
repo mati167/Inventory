@@ -2,6 +2,7 @@
 using Inventory.Core.Interfaces.Services;
 using Inventory.Core.Interfaces.Gateway;
 using Inventory.Core.Entities.DTOs.OMDb;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Peliculas.Core.Services;
 using System.Net;
@@ -69,6 +70,7 @@ namespace peliculas.Api.Controllers
             }
         }
 
+        [Authorize]
         [ProducesResponseType((int)HttpStatusCode.OK, Type = typeof(FilmDto))]
         //[ProducesResponseType((int)HttpStatusCode.BadRequest, Type = typeof(List<ErrorDetalle>))]
         [HttpPost("addFilm")]
@@ -78,6 +80,7 @@ namespace peliculas.Api.Controllers
             return Ok(_filmService.addFilm(dto));
         }
 
+        [Authorize]
         [ProducesResponseType((int)HttpStatusCode.OK, Type = typeof(FilmDto))]
         //[ProducesResponseType((int)HttpStatusCode.BadRequest, Type = typeof(List<ErrorDetalle>))]
         [HttpPut("updateFilm")]

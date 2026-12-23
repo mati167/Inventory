@@ -3,6 +3,7 @@ using NLog;
 using NLog.Web;
 using Peliculas.Core.Services;
 using System.Diagnostics;
+using System.Text;
 using ILogger = NLog.ILogger;
 using Inventory.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -12,6 +13,10 @@ using Inventory.Core.Interfaces.Repository;
 using Inventory.Core.Services;
 using Inventory.Core.Interfaces.Gateway;
 using Inventory.Infrastructure.Gateway;
+using Inventory.Api.Middleware;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
 
 // Crear carpeta de logs si no existe
 string logPath = Path.Combine(Directory.GetCurrentDirectory(), "Logs");
@@ -48,7 +53,63 @@ try
            });
 
     builder.Services.AddEndpointsApiExplorer();
-    builder.Services.AddSwaggerGen();
+    builder.Services.AddSwaggerGen(options =>
+    {
+        options.AddSecurityDefinition("ApiKey", new OpenApiSecurityScheme
+        {
+            Type = SecuritySchemeType.ApiKey,
+            In = ParameterLocation.Header,
+            Name = ApiKeyMiddleware.HeaderName,
+            Description = "API Key requerida entre frontend y backend"
+        });
+
+        options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+        {
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "JWT",
+            Description = "Token JWT obtenido desde /Login/login"
+        });
+
+        options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+        {
+            [new OpenApiSecuritySchemeReference("ApiKey", document)] = [],
+            [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+        });
+    });
+
+    // Configurar autenticación JWT
+    var jwtKey = Environment.GetEnvironmentVariable("JWT_KEY")
+        ?? builder.Configuration["Security:Jwt:Key"];
+    var jwtIssuer = Environment.GetEnvironmentVariable("JWT_ISSUER")
+        ?? builder.Configuration["Security:Jwt:Issuer"]
+        ?? "InventoryApi";
+    var jwtAudience = Environment.GetEnvironmentVariable("JWT_AUDIENCE")
+        ?? builder.Configuration["Security:Jwt:Audience"]
+        ?? "InventoryFront";
+
+    if (string.IsNullOrWhiteSpace(jwtKey) || Encoding.UTF8.GetByteCount(jwtKey) < 32)
+    {
+        throw new InvalidOperationException("JWT_KEY (o Security:Jwt:Key) no está configurada o tiene menos de 32 bytes.");
+    }
+
+    builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+        .AddJwtBearer(options =>
+        {
+            options.TokenValidationParameters = new TokenValidationParameters
+            {
+                ValidateIssuer = true,
+                ValidateAudience = true,
+                ValidateLifetime = true,
+                ValidateIssuerSigningKey = true,
+                ValidIssuer = jwtIssuer,
+                ValidAudience = jwtAudience,
+                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+                ClockSkew = TimeSpan.FromMinutes(1)
+            };
+        });
+
+    builder.Services.AddAuthorization();
 
     // Registrar HttpClientFactory para APIs externas
     builder.Services.AddHttpClient();
@@ -100,6 +161,7 @@ try
     builder.Services.AddTransient<IGenreRepository, genreRepository>();
     builder.Services.AddTransient<ILoginService, loginService>();
     builder.Services.AddTransient<ILoginRepository, loginRepository>();
+    builder.Services.AddTransient<IJwtService, JwtService>();
 
     // Registrar Gateway
     builder.Services.AddTransient<IimdbGateway, imdbGateway>();
@@ -109,44 +171,41 @@ try
 
     var app = builder.Build();
 
+    var foldernamePublish = Directory.GetCurrentDirectory().Substring(Directory.GetCurrentDirectory().LastIndexOf('\\') + 1);
+
+    // Swagger solo habilitado en Desarrollo (oculto en Producción)
     if (app.Environment.IsDevelopment())
     {
+        app.UseSwagger();
+        app.UseSwaggerUI(c =>
+        {
+            c.SwaggerEndpoint("/swagger/v1/swagger.json", "Inventory API V1");
+            c.DefaultModelsExpandDepth(-1);
+        });
     }
-    app.UseSwagger();
-    app.UseSwaggerUI();
 
-    // Usar CORS
+    // Usar CORS antes del middleware de API Key para permitir preflight OPTIONS
     app.UseCors("AllowAll");
-
-    var foldernamePublish = Directory.GetCurrentDirectory().Substring(Directory.GetCurrentDirectory().LastIndexOf('\\') + 1);
 
     logger.Info($"═══════════════════════════════════════════════════════");
     logger.Info($"🚀 Aplicación iniciada: {foldernamePublish}");
     logger.Info($"📁 Carpeta de logs: {logPath}");
-    logger.Info($"🔗 URL: http://localhost:4351/swagger/index.html");
+    logger.Info($"🌍 Entorno: {app.Environment.EnvironmentName}");
+    if (app.Environment.IsDevelopment())
+    {
+        logger.Info($"🔗 Swagger: http://localhost:{port}/swagger/index.html");
+    }
     logger.Info($"═══════════════════════════════════════════════════════");
 
-    if (Debugger.IsAttached)
-    {
-        app.UseSwaggerUI(c =>
-        {
-            c.SwaggerEndpoint("/swagger/v1/swagger.json", "Arquetipo API V1");
-            c.DefaultModelsExpandDepth(-1);
-        });
-    }
-    else
-    {
-        app.UseSwaggerUI(c =>
-        {
-            c.SwaggerEndpoint($"/{foldernamePublish}/swagger/v1/swagger.json", $"{foldernamePublish} V1");
-            c.DefaultModelsExpandDepth(-1);
-        });
-    }
-    // Middleware para capturar el JSON que llega al API
+    // Validar API Key entre front y back en todos los endpoints
+    app.UseMiddleware<ApiKeyMiddleware>();
+
+    // Middleware para capturar el JSON que llega al API (excepto login por seguridad)
     app.Use(async (context, next) =>
     {
-        // Solo loguear si es un POST o PUT (donde hay JSON)
-        if (context.Request.Method == "POST" || context.Request.Method == "PUT")
+        // Solo loguear si es un POST o PUT (donde hay JSON) y no es login
+        if ((context.Request.Method == "POST" || context.Request.Method == "PUT") &&
+            !context.Request.Path.StartsWithSegments("/login", StringComparison.OrdinalIgnoreCase))
         {
             context.Request.EnableBuffering();
 
@@ -163,6 +222,7 @@ try
         await next();
     });
 
+    app.UseAuthentication();
     app.UseAuthorization();
     app.MapControllers();
     app.Run();
