@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace Inventory.Core.Entities.DAO;
@@ -26,4 +26,6 @@ public partial class Person
     public virtual ICollection<Film> Idfilms { get; set; } = new List<Film>();
 
     public virtual ICollection<Film> IdfilmsNavigation { get; set; } = new List<Film>();
+
+    public virtual ICollection<Book> Idbooks { get; set; } = new List<Book>();
 }

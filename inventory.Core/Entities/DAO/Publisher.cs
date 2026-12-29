@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace Inventory.Core.Entities.DAO;
@@ -9,5 +9,5 @@ public partial class Publisher
 
     public string? PublisherName { get; set; }
 
-    public virtual ICollection<Book> Books { get; set; } = new List<Book>();
+    public virtual ICollection<Novel> Novels { get; set; } = new List<Novel>();
 }

@@ -153,6 +153,8 @@ try
     // Registrar servicios
     builder.Services.AddTransient<IFilmService, FilmService>();
     builder.Services.AddTransient<IFilmRepository, filmRepository>();
+    builder.Services.AddTransient<IBookService, BookService>();
+    builder.Services.AddTransient<IBookRepository, BookRepository>();
     builder.Services.AddTransient<IpersonService, personService>();
     builder.Services.AddTransient<IpersonRepository, personRepository>();
     builder.Services.AddTransient<ICountryService, countryService>();

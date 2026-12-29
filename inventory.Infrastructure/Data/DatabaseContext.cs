@@ -1,4 +1,4 @@
-﻿using Inventory.Core.Entities.DAO;
+using Inventory.Core.Entities.DAO;
 using Inventory.Infrastructure.Data.Configurations.FILMS;
 using Inventory.Infrastructure.Data.Configurations.GENERAL;
 using Inventory.Infrastructure.Data.Configurations.LIBROS.COMIC;
@@ -40,6 +40,8 @@ namespace Inventory.Infrastructure.Data
 
         public virtual DbSet<Manga> Mangas { get; set; }
 
+        public virtual DbSet<Novel> Novels { get; set; }
+
         public virtual DbSet<Person> Person { get; set; }
 
         public virtual DbSet<Publisher> Publishers { get; set; }
@@ -57,6 +59,7 @@ namespace Inventory.Infrastructure.Data
             modelBuilder.ApplyConfiguration(new GenreConfiguration());
             modelBuilder.ApplyConfiguration(new literaturaConfiguration());
             modelBuilder.ApplyConfiguration(new mangaConfiguration());
+            modelBuilder.ApplyConfiguration(new novelConfiguration());
             modelBuilder.ApplyConfiguration(new PersonConfiguration());
             modelBuilder.ApplyConfiguration(new publisherConfiguration());
             modelBuilder.ApplyConfiguration(new sizeConfiguration());

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -19,4 +19,6 @@ public partial class Country
     public virtual ICollection<Film> idfilms { get; set; } = new List<Film>();
 
     public virtual ICollection<Person> idpeople { get; set; } = new List<Person>();
+
+    public virtual ICollection<Book> idbooks { get; set; } = new List<Book>();
 }
