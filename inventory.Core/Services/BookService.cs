@@ -1,4 +1,5 @@
 using Inventory.Core.Entities.DTOs.Book;
+using Inventory.Core.Interfaces.Gateway;
 using Inventory.Core.Interfaces.Repository;
 using Inventory.Core.Interfaces.Services;
 using Microsoft.Extensions.Logging;
@@ -8,11 +9,13 @@ namespace Inventory.Core.Services
     public class BookService : IBookService
     {
         private readonly IBookRepository _bookRepository;
+        private readonly IOpenLibraryGateway _openLibraryGateway;
         private readonly ILogger<BookService> _log;
 
-        public BookService(IBookRepository bookRepository, ILogger<BookService> log)
+        public BookService(IBookRepository bookRepository, IOpenLibraryGateway openLibraryGateway, ILogger<BookService> log)
         {
             _bookRepository = bookRepository;
+            _openLibraryGateway = openLibraryGateway;
             _log = log;
         }
 
@@ -64,6 +67,11 @@ namespace Inventory.Core.Services
         {
             _log.LogInformation("Actualizando editorial ID: {Idpublisher}", dto.Idpublisher);
             return _bookRepository.UpdatePublisher(dto);
+        }
+
+        public Task<BookCoverResponse?> GetBookCoverAsync(string isbn, string size = "S")
+        {
+            return _openLibraryGateway.GetCoverByIsbnAsync(isbn, size);
         }
     }
 }

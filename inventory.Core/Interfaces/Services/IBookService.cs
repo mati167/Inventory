@@ -14,5 +14,7 @@ namespace Inventory.Core.Interfaces.Services
         PublisherDto? GetPublisherById(int id);
         PublisherDto AddPublisher(CreatePublisherDto dto);
         PublisherDto? UpdatePublisher(UpdatePublisherDto dto);
+
+        Task<BookCoverResponse?> GetBookCoverAsync(string isbn, string size = "S");
     }
 }

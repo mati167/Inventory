@@ -167,6 +167,7 @@ try
 
     // Registrar Gateway
     builder.Services.AddTransient<IimdbGateway, imdbGateway>();
+    builder.Services.AddTransient<IOpenLibraryGateway, OpenLibraryGateway>();
 
     var port = Environment.GetEnvironmentVariable("PORT") ?? "8080";
     builder.WebHost.UseUrls($"http://0.0.0.0:{port}");

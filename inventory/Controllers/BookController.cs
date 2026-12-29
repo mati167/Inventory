@@ -117,5 +117,38 @@ namespace Inventory.Api.Controllers
             }
             return Ok(updated);
         }
+
+        [ProducesResponseType((int)HttpStatusCode.OK)]
+        [ProducesResponseType((int)HttpStatusCode.BadRequest)]
+        [ProducesResponseType((int)HttpStatusCode.NotFound)]
+        [HttpGet("GetBookCover")]
+        public async Task<IActionResult> GetBookCover(string isbn, string size = "S")
+        {
+            if (string.IsNullOrWhiteSpace(isbn))
+            {
+                return BadRequest("El ISBN es requerido.");
+            }
+
+            try
+            {
+                var cover = await _bookService.GetBookCoverAsync(isbn, size);
+                if (cover == null)
+                {
+                    return NotFound($"No se encontró portada para ISBN: {isbn}");
+                }
+
+                Response.Headers.CacheControl = "public, max-age=86400";
+                return File(cover.Content, cover.ContentType);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                _log.LogError(ex, "Error al obtener portada de Open Library para ISBN {Isbn}", isbn);
+                return StatusCode((int)HttpStatusCode.InternalServerError, "Error al obtener la portada desde Open Library.");
+            }
+        }
     }
 }
